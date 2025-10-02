@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>C/C++ Online Compiler</title>
+
+  <!-- CodeMirror for colorful syntax -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.15/codemirror.min.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.15/theme/dracula.min.css">
+
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: #121212;
+      color: #fff;
+      font-family: 'Segoe UI', sans-serif;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+    }
+
+    header {
+      background: #1f1f1f;
+      padding: 12px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #333;
+    }
+
+    header h2 {
+      margin: 0;
+      font-weight: 500;
+    }
+
+    button {
+      background-color: #1888D9;
+      color: white;
+      border: none;
+      padding: 8px 18px;
+      border-radius: 6px;
+      font-size: 15px;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    button:hover {
+      background-color: #0e6cb7;
+    }
+
+    #editor {
+      flex: 1;
+      height: 60%;
+    }
+
+    #output {
+      height: 40%;
+      background-color: #1e1e1e;
+      padding: 10px;
+      border-top: 1px solid #333;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      font-family: monospace;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h2>Online C/C++ Compiler</h2>
+    <button id="runBtn">Run ▶</button>
+  </header>
+
+  <textarea id="editor">// Write your C/C++ code here
+#include <stdio.h>
+int main() {
+    printf("Hello, World!");
+    return 0;
+}</textarea>
+
+  <div id="output">Output will appear here...</div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.15/codemirror.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.15/mode/clike/clike.min.js"></script>
+
+  <script>
+    // Initialize CodeMirror editor
+    const editor = CodeMirror.fromTextArea(document.getElementById("editor"), {
+      lineNumbers: true,
+      mode: "text/x-csrc",
+      theme: "dracula",
+      autoCloseBrackets: true,
+      matchBrackets: true,
+    });
+
+    const runBtn = document.getElementById('runBtn');
+    const outputDiv = document.getElementById('output');
+
+    runBtn.addEventListener('click', async () => {
+            const code = editor.getValue();
+            outputDiv.textContent = "Running your code... ⏳";
+
+            try {
+                const res = await fetch("https://judge0-ce.p.rapidapi.com/submissions?base64_encoded=false&wait=true", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "x-rapidapi-host": "judge0-ce.p.rapidapi.com",
+                        "x-rapidapi-key": "e9de3edd30msh6a38f759b567878p114a5bjsneb1564781406" // <- Replace with your free key
+                    },
+                    body: JSON.stringify({
+                        language_id: 50, // 50 = C, 54 = C++
+                        source_code: code
+                    })
+                });
+
+                const data = await res.json();
+
+                if (data.stdout) {
+                    outputDiv.textContent = data.stdout;
+                } else if (data.stderr) {
+                    outputDiv.textContent = "⚠️ Error:\n" + data.stderr;
+                } else if (data.compile_output) {
+                    outputDiv.textContent = "❌ Compilation Error:\n" + data.compile_output;
+                } else {
+                    outputDiv.textContent = "No output or unknown error.";
+                }
+
+            } catch (error) {
+                outputDiv.textContent = "Error connecting to Judge0 API ❌";
+            }
+        });
+  </script>
+
+</body>
+</html>
